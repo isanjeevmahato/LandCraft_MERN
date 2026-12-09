@@ -1,5 +1,5 @@
 import "./App.css";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import "leaflet/dist/leaflet.css";
 import SurveyMap from "./SurveyMap";
 
@@ -105,6 +105,9 @@ function App() {
       const data = await response.json();
 
       if (!response.ok || !data.success) {
+
+        setGpsLocation(null);
+
         throw new Error(
           data.message || "Unable to retrieve GPS location."
         );
@@ -112,68 +115,12 @@ function App() {
 
       setGpsLocation(data.location);
     } catch (err) {
+      setGpsLocation(null);
       setGpsError(err.message || "Unable to connect to GPS service.");
     } finally {
       setGpsLoading(false);
     }
   }
-
-
-
-  const phoneWatchIdRef = useRef(null);
-
-  const startPhoneGPS = () => {
-    if (!navigator.geolocation) {
-      setGpsError("Phone GPS is not supported by this browser.");
-      return;
-    }
-
-    // Avoid starting duplicate GPS watches.
-    if (phoneWatchIdRef.current !== null) {
-      navigator.geolocation.clearWatch(phoneWatchIdRef.current);
-      phoneWatchIdRef.current = null;
-    }
-
-    setGpsSource("phone");
-    setGpsPaused(false);
-    setGpsLoading(true);
-    setGpsError("");
-
-    phoneWatchIdRef.current = navigator.geolocation.watchPosition(
-      (position) => {
-        setGpsLocation({
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude,
-          accuracy: position.coords.accuracy,
-          satellites: "Phone GPS",
-        });
-
-        setGpsLoading(false);
-        setGpsError("");
-      },
-      (error) => {
-        setGpsLoading(false);
-        setGpsError(
-          error.message || "Unable to access phone GPS."
-        );
-      },
-      {
-        enableHighAccuracy: true,
-        maximumAge: 0,
-        timeout: 20000,
-      }
-    );
-  };
-
-  useEffect(() => {
-    return () => {
-      if (phoneWatchIdRef.current !== null) {
-        navigator.geolocation.clearWatch(phoneWatchIdRef.current);
-      }
-    };
-  }, []);
-
-
 
   function saveSurveyPoint() {
     if (!gpsLocation) {
@@ -1239,15 +1186,6 @@ function App() {
                   disabled={gpsLoading}
                 >
                   {gpsLoading ? "Fetching..." : "Refresh GPS"}
-                </button>
-
-                <button
-                  type="button"
-                  className="secondary-button"
-                  onClick={startPhoneGPS}
-                  disabled={gpsLoading}
-                >
-                  Use Phone GPS
                 </button>
 
               </div>
